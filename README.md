@@ -7,7 +7,7 @@
 ## 如何使用
 
 1. 按下 `win` + `r`，输入 `cmd`；
-2. 输入如下命令：`irm https://github.com/SnowCutieOwO/scripts-of-joke/win-r-warning.ps1 | iex`；
+2. 输入如下命令：`irm https://github.com/SnowCutieOwO/scripts-of-joke/raw/refs/heads/main/win-r-warning.ps1 | iex`；
 3. 享受被整蛊的乐趣吧！
 
 ## 如何传播
