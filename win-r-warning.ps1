@@ -1,4 +1,4 @@
-﻿#requires -Version 5.1
+# win-r-warning.ps1
 <#
     win-r-warning.ps1
     源文件   : image.gif（160 x 160，52 帧，每帧 50 ms）
@@ -9,16 +9,28 @@
       powershell -ExecutionPolicy Bypass -File .\win-r-warning.ps1
       powershell -ExecutionPolicy Bypass -File .\win-r-warning.ps1 -Once
       powershell -ExecutionPolicy Bypass -File .\win-r-warning.ps1 -NoColor
-#>
-[CmdletBinding()]
-param(
-    [ValidateRange(0, 2000)]
-    [int]$FrameDelay = 50,
-    [switch]$Once,
-    [switch]$NoColor
-)
 
-$ErrorActionPreference = 'Stop'
+    远程直接运行:
+      irm https://raw.githubusercontent.com/<用户名>/<仓库>/<分支>/win-r-warning.ps1 | iex
+#>
+# 顶层不写 param / CmdletBinding，避免 irm ... | iex 把脚本当命令解析时出错。
+& {
+    param([object[]]$ScriptArgs)
+
+    function Show-WinRWarning {
+        [CmdletBinding()]
+        param(
+            [ValidateRange(0, 2000)]
+            [int]$FrameDelay = 50,
+            [switch]$Once,
+            [switch]$NoColor
+        )
+
+        if ($PSVersionTable.PSVersion -lt [version]'5.1') {
+            throw 'PowerShell 5.1 or later is required.'
+        }
+
+        $ErrorActionPreference = 'Stop'
 $esc = [char]27
 $isRedirected = [Console]::IsOutputRedirected
 $useColor = (-not $NoColor) -and (-not $isRedirected)
@@ -1628,3 +1640,47 @@ finally {
     }
     [Console]::WriteLine()
 }
+    }
+
+    $scriptArgs = @()
+    if ($null -ne $ScriptArgs) {
+        $scriptArgs = @($ScriptArgs | Where-Object { $null -ne $_ })
+    }
+
+    $opts = @{
+        FrameDelay = 50
+        Once       = $false
+        NoColor    = $false
+    }
+
+    for ($i = 0; $i -lt $scriptArgs.Count; $i++) {
+        switch -Regex ([string]$scriptArgs[$i]) {
+            '^-Once$' {
+                $opts.Once = $true
+                break
+            }
+            '^-NoColor$' {
+                $opts.NoColor = $true
+                break
+            }
+            '^-FrameDelay$' {
+                $i++
+                if ($i -lt $scriptArgs.Count) {
+                    $opts.FrameDelay = [int]$scriptArgs[$i]
+                }
+                break
+            }
+            '^-FrameDelay:(.+)$' {
+                $opts.FrameDelay = [int]$Matches[1]
+                break
+            }
+            default {
+                Write-Warning "Unknown argument: $($scriptArgs[$i])"
+            }
+        }
+    }
+
+    $once = [bool]$opts.Once
+    $noColor = [bool]$opts.NoColor
+    Show-WinRWarning -FrameDelay $opts.FrameDelay -Once:$once -NoColor:$noColor
+} $args
